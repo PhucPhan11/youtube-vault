@@ -253,3 +253,18 @@ tests/                 # unit tests; yt-dlp is mocked (nothing is really downloa
 ```bash
 uv run pytest
 ```
+
+## IntelliJ IDEA run configurations
+
+The repository includes shared run configurations in `.idea/runConfigurations/`. IntelliJ IDEA
+picks them up when you open the project:
+
+| Configuration | What it does |
+|---|---|
+| `youtube-vault GUI` | Opens the desktop GUI |
+| `youtube-vault CLI` | Asks for the arguments (e.g. `--help`, `info <url>`), then runs the CLI |
+| `pytest` | Runs the test suite |
+
+They only work on Windows. You need the bundled **Shell Script** plugin enabled and PowerShell 7
+installed at `C:/Program Files/PowerShell/7/pwsh.exe`. Run `uv sync` first, because they use the
+programs in `.venv`.

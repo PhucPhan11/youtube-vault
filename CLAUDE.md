@@ -149,8 +149,10 @@ Key flows:
   downloads in `~/Downloads/youtube-vault/`. For manual checks pass `-o <scratch dir>`. Never run
   `history clear` or `history remove` against the real DB unless asked.
 - The IDE is IntelliJ IDEA (Python plugin). The `idea` MCP server (`.mcp.json`) exposes
-  inspections, symbol search and run configs. The local run configs in `.idea/runConfigurations/`
-  are `youtube-vault GUI`, `youtube-vault CLI` (prompts for args) and `pytest`.
+  inspections, symbol search and run configs. The run configs in `.idea/runConfigurations/`
+  are `youtube-vault GUI`, `youtube-vault CLI` (prompts for args) and `pytest`. They are committed
+  (the rest of `.idea/` is ignored), so keep secrets and user-specific paths out of them. They are
+  Windows-only: they need PowerShell 7 at its default path and the `.venv` created by `uv sync`.
 
 ## Agent harness
 

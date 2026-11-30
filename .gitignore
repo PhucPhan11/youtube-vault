@@ -10,10 +10,14 @@ dist/
 .pytest_cache/
 
 # IDE / công cụ cục bộ
-.idea/
+.idea/*
+!.idea/runConfigurations/
 .vscode/
 .mcp.json
 .claude/settings.local.json
+
+# Git Bash crash dumps
+*.stackdump
 
 # graphify: commit only the graph, report and community labels
 graphify-out/*
