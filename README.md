@@ -15,7 +15,7 @@ A command-line tool and desktop app for downloading video and audio from **YouTu
 - **Download history** (SQLite): skips videos that were already downloaded, lets you browse past downloads and open their folder
 - **Record audio playing on your computer** (browser, livestream, web player…) to `mp3`/`m4a`/`opus`/`wav`, from the CLI or the *Ghi âm* (Record) tab in the GUI
 
-> The core (`downloader.py`, `download_queue.py`, `history.py`, `recorder.py`) does not depend on any UI. The CLI and the GUI share the same core.
+> The core (`downloader/`, `download_queue/`, `history.py`, `recorder/`) does not depend on any UI. The CLI and the GUI share the same core.
 
 ## Requirements
 
@@ -238,13 +238,34 @@ print(rec.stop())  # path of the saved file
 ```
 src/youtube_vault/
 ├── config.py          # output folder, filename template, quality presets, queue settings
-├── downloader.py      # download logic wrapping yt-dlp, UI-independent
 ├── history.py         # SQLite history + yt-dlp glue (download_archive, postprocessor)
-├── download_queue.py  # queue: multi-threaded, pause/resume/cancel, automatic retry
-├── recorder.py        # records the audio playing on the speakers (soundcard + ffmpeg)
 ├── platform_utils.py  # opens a file's folder on each OS
-├── cli.py             # CLI built with Typer + Rich
-└── gui.py             # desktop GUI built with Tkinter
+├── downloader/        # download logic wrapping yt-dlp, UI-independent
+│   ├── video.py, audio.py             # download a video / audio only
+│   ├── session.py                     # the yt-dlp run shared by both
+│   ├── media_info.py, resolutions.py  # video info, quality and available resolutions
+│   ├── cookies.py, progress.py        # login cookies, progress events
+│   ├── errors.py, messages.py         # errors and their hints
+│   └── ffmpeg.py, sites.py            # ffmpeg check, supported sites
+├── download_queue/    # multi-threaded download queue
+│   ├── queue.py       # DownloadQueue: threads, pause/resume/cancel
+│   ├── runner.py      # downloads one item, with automatic retry
+│   └── item.py        # one queue item and its states
+├── recorder/          # records the audio playing on the speakers
+│   ├── recorder.py    # Recorder: captures audio on a background thread
+│   ├── encoder.py     # encodes it with ffmpeg
+│   ├── devices.py     # finds and opens speakers (soundcard)
+│   └── errors.py      # recording errors
+├── cli/               # CLI built with Typer + Rich
+│   ├── main.py        # puts the commands together
+│   ├── download_commands.py, record_command.py, info_commands.py, history_commands.py
+│   └── options.py, console.py, progress.py, formatting.py   # shared by the commands
+└── gui/               # desktop GUI built with Tkinter
+    ├── app.py         # main window: connects the parts below
+    ├── input_panel.py, format_options.py, cookie_picker.py  # the form at the top
+    ├── queue_tab.py, history_tab.py, record_tab.py          # one file per tab
+    ├── background.py  # runs slow work without freezing the window
+    └── widgets.py, labels.py, formatting.py                 # shared helpers and text
 tests/                 # unit tests; yt-dlp is mocked (nothing is really downloaded)
 ```
 

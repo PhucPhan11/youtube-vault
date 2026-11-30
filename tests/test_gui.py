@@ -152,25 +152,25 @@ def test_app_end_to_end_with_fake_download(tk_root, monkeypatch, tmp_path, histo
     app = App(tk_root, history=history, download_queue=queue, check_ffmpeg=False)
     app.pack()
 
-    app.url_text.insert("1.0", "https://youtu.be/abc\n")
-    app.out_var.set(str(tmp_path))
-    items = app.add_from_input()
+    app.input_panel.url_text.insert("1.0", "https://youtu.be/abc\n")
+    app.input_panel.out_var.set(str(tmp_path))
+    items = app.input_panel.add_from_input()
     assert len(items) == 1
-    assert app.url_text.get("1.0", "end").strip() == ""
+    assert app.input_panel.url_text.get("1.0", "end").strip() == ""
 
-    _pump(tk_root, lambda: app.queue_tree.exists(str(items[0].id))
-          and app.queue_tree.set(str(items[0].id), "status") == "Hoàn tất")
-    assert app.queue_tree.set(str(items[0].id), "title") == "Clip"
-    assert "Xong 1" in app.summary_var.get()
+    _pump(tk_root, lambda: app.queue_tab.tree.exists(str(items[0].id))
+          and app.queue_tab.tree.set(str(items[0].id), "status") == "Hoàn tất")
+    assert app.queue_tab.tree.set(str(items[0].id), "title") == "Clip"
+    assert "Xong 1" in app.queue_tab.summary_var.get()
     # the history tab refreshes after a download finishes
-    _pump(tk_root, lambda: len(app.history_tree.get_children()) == 1)
+    _pump(tk_root, lambda: len(app.history_tab.tree.get_children()) == 1)
 
-    app.search_var.set("không-khớp")
-    app.refresh_history()
-    assert app.history_tree.get_children() == ()
+    app.history_tab.search_var.set("không-khớp")
+    app.history_tab.refresh()
+    assert app.history_tab.tree.get_children() == ()
 
-    app.remove_finished()
-    assert app.queue_tree.get_children() == ()
+    app.queue_tab.remove_finished()
+    assert app.queue_tab.tree.get_children() == ()
 
     app.close()
 
@@ -179,14 +179,14 @@ def test_app_kind_switch_changes_options(tk_root, history):
     from youtube_vault.gui import App
 
     app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
-    app.kind_var.set("audio")
-    app._on_kind_change()
-    assert "mp3" in app.option_combo.cget("values")
-    assert str(app.res_button.cget("state")) == "disabled"  # not applicable to audio
-    app.kind_var.set("video")
-    app._on_kind_change()
-    assert "1080p" in app.option_combo.cget("values")
-    assert str(app.res_button.cget("state")) == "normal"
+    app.input_panel.format_options.kind_var.set("audio")
+    app.input_panel.format_options.on_kind_change()
+    assert "mp3" in app.input_panel.format_options.option_combo.cget("values")
+    assert str(app.input_panel.format_options.res_button.cget("state")) == "disabled"  # not applicable to audio
+    app.input_panel.format_options.kind_var.set("video")
+    app.input_panel.format_options.on_kind_change()
+    assert "1080p" in app.input_panel.format_options.option_combo.cget("values")
+    assert str(app.input_panel.format_options.res_button.cget("state")) == "normal"
     app.close()
 
 
@@ -206,14 +206,14 @@ def test_app_mp3_button_adds_audio_mp3_even_in_video_mode(tk_root, monkeypatch, 
     monkeypatch.setattr(downloader, "download_video", fail_video)
     queue = DownloadQueue(history=history, retry_delays=(0,))
     app = App(tk_root, history=history, download_queue=queue, check_ffmpeg=False)
-    assert app.kind_var.get() == "video"
-    app.audio_var.set("m4a")  # the "Tải MP3" button ignores the selected format
-    app.bitrate_var.set("192 kbps")
-    app.embed_var.set(False)
-    app.url_text.insert("1.0", "https://youtu.be/abc\n")
-    app.out_var.set(str(tmp_path))
+    assert app.input_panel.format_options.kind_var.get() == "video"
+    app.input_panel.format_options.audio_var.set("m4a")  # the "Tải MP3" button ignores the selected format
+    app.input_panel.format_options.bitrate_var.set("192 kbps")
+    app.input_panel.format_options.embed_var.set(False)
+    app.input_panel.url_text.insert("1.0", "https://youtu.be/abc\n")
+    app.input_panel.out_var.set(str(tmp_path))
 
-    items = app.add_mp3_from_input()
+    items = app.input_panel.add_mp3_from_input()
     assert len(items) == 1
     item = items[0]
     assert (item.kind, item.audio_format, item.audio_quality) == ("audio", "mp3", "192")
@@ -229,15 +229,15 @@ def test_app_bitrate_disabled_for_wav(tk_root, history):
     from youtube_vault.gui import App
 
     app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
-    app.kind_var.set("audio")
-    app._on_kind_change()
-    assert str(app.bitrate_combo.cget("state")) == "readonly"
-    app.audio_var.set("wav")
-    app._update_audio_options()
-    assert str(app.bitrate_combo.cget("state")) == "disabled"
-    app.audio_var.set("mp3")
-    app._update_audio_options()
-    assert str(app.bitrate_combo.cget("state")) == "readonly"
+    app.input_panel.format_options.kind_var.set("audio")
+    app.input_panel.format_options.on_kind_change()
+    assert str(app.input_panel.format_options.bitrate_combo.cget("state")) == "readonly"
+    app.input_panel.format_options.audio_var.set("wav")
+    app.input_panel.format_options.update_audio_options()
+    assert str(app.input_panel.format_options.bitrate_combo.cget("state")) == "disabled"
+    app.input_panel.format_options.audio_var.set("mp3")
+    app.input_panel.format_options.update_audio_options()
+    assert str(app.input_panel.format_options.bitrate_combo.cget("state")) == "readonly"
     app.close()
 
 
@@ -268,32 +268,31 @@ def test_app_fetch_resolutions_fills_real_list(tk_root, monkeypatch, tmp_path, h
                         lambda url, **kw: calls.append(kw["quality"]) or [])
     queue = DownloadQueue(history=history, retry_delays=(0,))
     app = App(tk_root, history=history, download_queue=queue, check_ffmpeg=False)
-    app.url_text.insert("1.0", "https://youtu.be/a\nhttps://youtu.be/b\n")
-    app.out_var.set(str(tmp_path))
+    app.input_panel.url_text.insert("1.0", "https://youtu.be/a\nhttps://youtu.be/b\n")
+    app.input_panel.out_var.set(str(tmp_path))
 
-    app.fetch_resolutions()
-    assert str(app.res_button.cget("state")) == "disabled"  # fetching
-    _pump(tk_root, lambda: "Clip thật" in app.res_status_var.get())
+    app.input_panel.fetch_resolutions()
+    assert str(app.input_panel.format_options.res_button.cget("state")) == "disabled"  # fetching
+    _pump(tk_root, lambda: "Clip thật" in app.input_panel.res_status_var.get())
 
     assert fetched == ["https://youtu.be/a"]  # only the first video
-    assert app.option_combo.cget("values") == ("1440p", "720p · ~10.0 MB")
-    assert app.selected_quality() == "1440"
-    assert "(video đầu tiên)" in app.res_status_var.get()
-    assert str(app.res_button.cget("state")) == "normal"
+    assert app.input_panel.format_options.option_combo.cget("values") == ("1440p", "720p · ~10.0 MB")
+    assert app.input_panel.format_options.selected_quality() == "1440"
+    assert "(video đầu tiên)" in app.input_panel.res_status_var.get()
+    assert str(app.input_panel.format_options.res_button.cget("state")) == "normal"
 
-    app.quality_var.set("720p · ~10.0 MB")
-    items = app.add_from_input()
+    app.input_panel.format_options.quality_var.set("720p · ~10.0 MB")
+    items = app.input_panel.add_from_input()
     _pump(tk_root, lambda: calls)
     assert [i.quality for i in items] == ["720", "720"]
     assert calls[0] == "720"
     # after adding: back to the standard list, 720 stays selected
-    assert "4320p (8K)" in app.option_combo.cget("values")
-    assert app.quality_var.get() == "720p"
+    assert "4320p (8K)" in app.input_panel.format_options.option_combo.cget("values")
+    assert app.input_panel.format_options.quality_var.get() == "720p"
     app.close()
 
 
 def test_app_fetch_resolutions_error_reenables_button(tk_root, monkeypatch, history):
-    from youtube_vault import gui
     from youtube_vault.gui import App
 
     def boom(url, **kw):
@@ -301,15 +300,15 @@ def test_app_fetch_resolutions_error_reenables_button(tk_root, monkeypatch, hist
 
     errors = []
     monkeypatch.setattr(downloader, "get_info", boom)
-    monkeypatch.setattr(gui.messagebox, "showerror", lambda title, msg, **kw: errors.append(msg))
+    monkeypatch.setattr("tkinter.messagebox.showerror", lambda title, msg, **kw: errors.append(msg))
     app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
-    app.url_text.insert("1.0", "https://youtu.be/bad")
+    app.input_panel.url_text.insert("1.0", "https://youtu.be/bad")
 
-    app.fetch_resolutions()
+    app.input_panel.fetch_resolutions()
     _pump(tk_root, lambda: errors)
     assert "Video unavailable" in errors[0]
-    assert str(app.res_button.cget("state")) == "normal"
-    assert app.selected_quality() == "best"
+    assert str(app.input_panel.format_options.res_button.cget("state")) == "normal"
+    assert app.input_panel.format_options.selected_quality() == "best"
     app.close()
 
 
@@ -348,32 +347,32 @@ def test_app_record_tab_start_poll_stop(tk_root, history, tmp_path):
 
     app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False,
               recorder_factory=factory, list_devices=lambda: ["Loa A", "Tai nghe B"])
-    app.out_var.set(str(tmp_path))
+    app.input_panel.out_var.set(str(tmp_path))
 
     # the speaker list loads lazily when the "Ghi âm" (Record) tab opens
     app.notebook.select(app.record_tab)
-    _pump(tk_root, lambda: "Tai nghe B" in app.device_combo.cget("values"))
-    app.device_var.set("Tai nghe B")
-    app.rec_format_var.set("m4a")
-    app.rec_bitrate_var.set("192 kbps")
+    _pump(tk_root, lambda: "Tai nghe B" in app.record_tab.device_combo.cget("values"))
+    app.record_tab.device_var.set("Tai nghe B")
+    app.record_tab.format_var.set("m4a")
+    app.record_tab.bitrate_var.set("192 kbps")
 
-    app.toggle_recording()
+    app.record_tab.toggle_recording()
     rec = made[0]
     assert rec.args == (tmp_path, "m4a", "192", "Tai nghe B")
-    assert app.record_button.cget("text") == RECORD_STOP_TEXT
-    assert app.is_recording
+    assert app.record_tab.record_button.cget("text") == RECORD_STOP_TEXT
+    assert app.record_tab.is_recording
 
     rec.elapsed, rec.level = 83.0, 0.4
-    _pump(tk_root, lambda: app.record_time_var.get() == "01:23")
-    assert app.record_level["value"] == pytest.approx(40)
+    _pump(tk_root, lambda: app.record_tab.time_var.get() == "01:23")
+    assert app.record_tab.level_bar["value"] == pytest.approx(40)
 
-    app.toggle_recording()
-    _pump(tk_root, lambda: app.recorder is None)
+    app.record_tab.toggle_recording()
+    _pump(tk_root, lambda: app.record_tab.recorder is None)
     assert rec.stopped
-    assert app.record_button.cget("text") == RECORD_START_TEXT
-    assert app.last_record_path == rec.path
-    assert "Đã lưu (01:23)" in app.record_status_var.get()
-    assert str(app.record_open_button.cget("state")) == "normal"
+    assert app.record_tab.record_button.cget("text") == RECORD_START_TEXT
+    assert app.record_tab.last_record_path == rec.path
+    assert "Đã lưu (01:23)" in app.record_tab.status_var.get()
+    assert str(app.record_tab.open_button.cget("state")) == "normal"
     app.close()
 
 
@@ -384,8 +383,8 @@ def test_app_default_device_is_none(tk_root, history, tmp_path):
     app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False,
               recorder_factory=lambda *a: made.append(FakeGuiRecorder(*a)) or made[-1],
               list_devices=lambda: [])
-    app.out_var.set(str(tmp_path))
-    app.start_recording()
+    app.input_panel.out_var.set(str(tmp_path))
+    app.record_tab.start_recording()
     assert made[0].args == (tmp_path, "mp3", "best", None)
     app.close()  # close() saves an active recording
     assert made[0].stopped
@@ -400,8 +399,8 @@ def test_app_device_list_error_shown(tk_root, history):
 
     app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False,
               list_devices=broken)
-    app.refresh_devices()
-    _pump(tk_root, lambda: "thư viện ghi âm" in app.device_status_var.get())
+    app.record_tab.refresh_devices()
+    _pump(tk_root, lambda: "thư viện ghi âm" in app.record_tab.device_status_var.get())
     app.close()
 
 
@@ -411,24 +410,24 @@ def test_app_cookie_modes(tk_root, history, tmp_path):
     from youtube_vault.gui import COOKIES_FILE_LABEL, COOKIES_NONE_LABEL, App
 
     app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
-    assert app.cookies_mode_var.get() == COOKIES_NONE_LABEL  # no default file yet
-    assert app.selected_cookies() is None
-    assert str(app.cookies_entry.cget("state")) == "disabled"
+    assert app.input_panel.cookie_picker.cookies_mode_var.get() == COOKIES_NONE_LABEL  # no default file yet
+    assert app.input_panel.cookie_picker.selected_cookies() is None
+    assert str(app.input_panel.cookie_picker.cookies_entry.cget("state")) == "disabled"
 
     cookie = tmp_path / "c.txt"
     cookie.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
-    app.cookies_mode_var.set(COOKIES_FILE_LABEL)
-    app._on_cookies_mode_change()
-    assert str(app.cookies_entry.cget("state")) == "normal"
-    app.cookies_file_var.set(str(cookie))
-    assert app.selected_cookies() == Cookies(file=cookie)
+    app.input_panel.cookie_picker.cookies_mode_var.set(COOKIES_FILE_LABEL)
+    app.input_panel.cookie_picker.on_mode_change()
+    assert str(app.input_panel.cookie_picker.cookies_entry.cget("state")) == "normal"
+    app.input_panel.cookie_picker.cookies_file_var.set(str(cookie))
+    assert app.input_panel.cookie_picker.selected_cookies() == Cookies(file=cookie)
 
-    app.cookies_file_var.set(str(tmp_path / "nope.txt"))
+    app.input_panel.cookie_picker.cookies_file_var.set(str(tmp_path / "nope.txt"))
     with pytest.raises(ValueError):
-        app.selected_cookies()
+        app.input_panel.cookie_picker.selected_cookies()
 
-    app.cookies_mode_var.set("Trình duyệt: firefox")
-    assert app.selected_cookies() == Cookies(browser="firefox")
+    app.input_panel.cookie_picker.cookies_mode_var.set("Trình duyệt: firefox")
+    assert app.input_panel.cookie_picker.selected_cookies() == Cookies(browser="firefox")
     app.close()
 
 
@@ -441,8 +440,8 @@ def test_app_prefills_default_cookie_file(tk_root, history, monkeypatch, tmp_pat
     default.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
     monkeypatch.setattr(config, "DEFAULT_COOKIES_FILE", default)
     app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
-    assert app.cookies_mode_var.get() == COOKIES_FILE_LABEL
-    assert app.selected_cookies() == Cookies(file=default)
+    assert app.input_panel.cookie_picker.cookies_mode_var.get() == COOKIES_FILE_LABEL
+    assert app.input_panel.cookie_picker.selected_cookies() == Cookies(file=default)
     app.close()
 
 
@@ -455,10 +454,10 @@ def test_app_adds_facebook_url_with_cookies(tk_root, history, monkeypatch, tmp_p
                         lambda url, **kw: calls.append({"url": url, **kw}) or [])
     queue = DownloadQueue(history=history, retry_delays=(0,))
     app = App(tk_root, history=history, download_queue=queue, check_ffmpeg=False)
-    app.cookies_mode_var.set("Trình duyệt: firefox")
-    app.url_text.insert("1.0", "https://www.facebook.com/watch/?v=123\n")
-    app.out_var.set(str(tmp_path))
-    items = app.add_from_input()
+    app.input_panel.cookie_picker.cookies_mode_var.set("Trình duyệt: firefox")
+    app.input_panel.url_text.insert("1.0", "https://www.facebook.com/watch/?v=123\n")
+    app.input_panel.out_var.set(str(tmp_path))
+    items = app.input_panel.add_from_input()
     assert items[0].cookies == Cookies(browser="firefox")
     _pump(tk_root, lambda: len(calls) == 1)
     assert calls[0]["url"] == "https://www.facebook.com/watch/?v=123"
@@ -467,17 +466,16 @@ def test_app_adds_facebook_url_with_cookies(tk_root, history, monkeypatch, tmp_p
 
 
 def test_app_invalid_cookie_file_adds_nothing(tk_root, history, monkeypatch, tmp_path):
-    from youtube_vault import gui
     from youtube_vault.gui import COOKIES_FILE_LABEL, App
 
     warnings: list[str] = []
-    monkeypatch.setattr(gui.messagebox, "showwarning", lambda title, msg, **kw: warnings.append(msg))
+    monkeypatch.setattr("tkinter.messagebox.showwarning", lambda title, msg, **kw: warnings.append(msg))
     app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
-    app.cookies_mode_var.set(COOKIES_FILE_LABEL)
-    app.cookies_file_var.set(str(tmp_path / "nope.txt"))
-    app.url_text.insert("1.0", "https://www.facebook.com/watch/?v=123\n")
-    assert app.add_from_input() == []
+    app.input_panel.cookie_picker.cookies_mode_var.set(COOKIES_FILE_LABEL)
+    app.input_panel.cookie_picker.cookies_file_var.set(str(tmp_path / "nope.txt"))
+    app.input_panel.url_text.insert("1.0", "https://www.facebook.com/watch/?v=123\n")
+    assert app.input_panel.add_from_input() == []
     assert app.queue.items() == []
     assert "Không tìm thấy file cookie" in warnings[0]
-    assert "facebook.com" in app.url_text.get("1.0", "end")  # URL kept so it can be fixed
+    assert "facebook.com" in app.input_panel.url_text.get("1.0", "end")  # URL kept so it can be fixed
     app.close()

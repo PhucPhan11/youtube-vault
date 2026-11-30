@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import platform
 import threading
 from pathlib import Path
 
@@ -32,6 +33,7 @@ from youtube_vault.downloader import (
     list_resolutions,
     normalize_quality,
 )
+from youtube_vault.downloader.session import base_opts
 from youtube_vault.history import HistoryArchive, HistoryRecorder, make_archive_id
 
 
@@ -409,7 +411,7 @@ def test_get_info_empty_result(fake_ydl):
     ],
 )
 def test_ffmpeg_install_instructions_per_os(monkeypatch, system, expected):
-    monkeypatch.setattr(downloader.platform, "system", lambda: system)
+    monkeypatch.setattr(platform, "system", lambda: system)
     text = ffmpeg_install_instructions()
     assert expected in text
     assert "https://ffmpeg.org/download.html" in text
@@ -724,7 +726,7 @@ def test_ytdlp_does_not_print_errors_itself(capsys, tmp_path):
     """With the real YoutubeDL: errors only travel as exceptions; yt-dlp prints nothing itself."""
     import yt_dlp
 
-    opts = downloader._base_opts(tmp_path, None)
+    opts = base_opts(tmp_path, None)
     with yt_dlp.YoutubeDL(opts) as ydl, pytest.raises(DownloadError):
         ydl.report_error("[twitter] 1: boom")
     captured = capsys.readouterr()

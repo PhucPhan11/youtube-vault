@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import subprocess
 import sys
 import time
 from datetime import datetime
@@ -11,7 +12,11 @@ import numpy as np
 import pytest
 
 from youtube_vault import recorder
-from youtube_vault.config import RECORD_CHANNELS, RECORD_SAMPLE_RATE
+from youtube_vault.config import (
+    RECORD_BLOCK_SECONDS,
+    RECORD_CHANNELS,
+    RECORD_SAMPLE_RATE,
+)
 from youtube_vault.downloader import FFmpegNotFoundError
 from youtube_vault.recorder import (
     Recorder,
@@ -20,8 +25,9 @@ from youtube_vault.recorder import (
     encoder_command,
     output_path,
 )
+from youtube_vault.recorder.encoder import FFmpegEncoder
 
-BLOCK = int(RECORD_SAMPLE_RATE * recorder.RECORD_BLOCK_SECONDS)
+BLOCK = int(RECORD_SAMPLE_RATE * RECORD_BLOCK_SECONDS)
 
 
 # ------------------------------ pure helpers -------------------------------- #
@@ -200,3 +206,33 @@ def test_missing_soundcard_is_unavailable(monkeypatch, ffmpeg_present, tmp_path)
     with pytest.raises(RecorderUnavailableError):
         Recorder(tmp_path, popen=_fake_popen(procs)).start()
     assert procs == []  # ffmpeg is not started when the library is missing
+
+
+# ----------------------------- FFmpegEncoder -------------------------------- #
+def test_encoder_finish_timeout_kills_ffmpeg(tmp_path):
+    killed = []
+
+    class HangingProc(FakeProc):
+        def communicate(self, timeout=None):
+            raise subprocess.TimeoutExpired(self.cmd, timeout)
+
+        def kill(self):
+            killed.append(True)
+
+    encoder = FFmpegEncoder(popen=lambda cmd, **kw: HangingProc(cmd))
+    encoder.start(tmp_path / "a.mp3", "mp3", "best")
+    with pytest.raises(RecordingFailedError, match="không kết thúc kịp"):
+        encoder.finish(timeout=0.01)
+    assert killed == [True]
+
+
+def test_failed_exit_without_stderr_is_still_an_error(ffmpeg_present, tmp_path):
+    encoder = FFmpegEncoder(popen=_fake_popen([], returncode=1))
+    encoder.start(tmp_path / "a.mp3", "mp3", "best")
+    assert encoder.finish(timeout=1) == ""  # not None: ffmpeg failed without a message
+
+    rec = Recorder(tmp_path, source_factory=FakeSource(blocks=1),
+                   popen=_fake_popen([], returncode=1))
+    rec.start()
+    with pytest.raises(RecordingFailedError, match="ffmpeg báo lỗi"):
+        rec.stop()

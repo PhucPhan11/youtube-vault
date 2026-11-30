@@ -55,7 +55,7 @@ You can't see the window. Ask the user to check the specific thing you changed (
 button or column), then stop the background process. A crash at startup shows up as a traceback
 in the background task output, so read it before asking.
 
-For logic changes, prefer a headless check: the queue and the pure helpers in `gui.py`
+For logic changes, prefer a headless check: the queue and the pure helpers in `gui/formatting.py`
 (`parse_urls`, `format_row`, `item_percent`) can be exercised from `uv run python -c ...` or a test.
 
 ## 3. Report

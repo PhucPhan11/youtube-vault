@@ -44,45 +44,69 @@ uv run youtube-vault gui                  # blocks until the window is closed
 ```
 src/youtube_vault/
   config.py          constants: output dir, filename template, quality presets, queue tunables
-  downloader.py      yt-dlp wrapper: get_info, download_video, download_audio, ProgressEvent, errors
   history.py         SQLite History + yt-dlp glue (HistoryArchive, HistoryRecorder)
-  download_queue.py  DownloadQueue: bounded worker threads, pause/resume/cancel, retries
-  recorder.py        Recorder: system-audio loopback (soundcard) piped as f32le PCM into ffmpeg
   platform_utils.py  open_folder() per OS
-  cli.py             Typer app (entry point `youtube-vault`)
-  gui.py             Tkinter App (entry point `youtube-vault-gui`, also `youtube-vault gui`)
+  downloader/        yt-dlp wrapper
+    session.py         base_opts + run: shared by video.py (download_video) and audio.py (download_audio)
+    media_info.py      get_info, MediaInfo, FormatInfo; resolutions.py: quality + real resolutions
+    errors.py, ffmpeg.py, messages.py (friendly_error), cookies.py, progress.py, sites.py
+  download_queue/    queue.py (DownloadQueue: threads, lock, pause/resume/cancel),
+                     runner.py (ItemRunner: one download + retries), item.py (DownloadItem, ItemStatus)
+  recorder/          recorder.py (Recorder: capture thread), encoder.py (FFmpegEncoder),
+                     devices.py (soundcard loopback), errors.py
+  cli/               Typer app (entry point `youtube-vault`)
+    main.py            creates `app` and registers every command (this order = `--help` order)
+    *_command(s).py    the commands; options.py, console.py, progress.py, formatting.py: shared code
+  gui/               Tkinter GUI (entry point `youtube-vault-gui`, also `youtube-vault gui`)
+    app.py             App: connects the parts, `_poll`, `close`; main()
+    input_panel.py     InputPanel, which owns FormatOptions and CookiePicker (own files)
+    queue_tab.py, history_tab.py, record_tab.py   one class per tab
+    background.py      BackgroundTasks; widgets.py, labels.py, formatting.py (pure helpers)
 ```
+
+Each package's `__init__.py` only re-exports its public names. Outside a package, import public names
+from the package (`from youtube_vault.downloader import get_info`). Inside a package, import from the
+sibling module, never from its own `__init__.py` (that causes circular imports). Call the download
+functions from outside as `downloader.<fn>(...)`: tests monkeypatch them on the package.
 
 **Layering rule:** the core (`config`, `downloader`, `history`, `download_queue`, `recorder`,
 `platform_utils`) never imports `cli`, `gui`, `typer`, `rich` or `tkinter`. Both front-ends depend
-only on the core. `cli.gui` imports `gui` lazily so the CLI doesn't need Tk.
+only on the core. The `gui` command (`cli/main.py`) imports `gui` lazily so the CLI doesn't need Tk.
 
 Key flows:
-- **Download:** `downloader._run` builds yt-dlp opts (`_base_opts`), opens `yt_dlp.YoutubeDL`, and
-  maps yt-dlp exceptions to our own. Returns the list of produced file paths.
+- **Download:** `download_video`/`download_audio` build yt-dlp opts (`session.base_opts`), then
+  `session.run` opens `yt_dlp.YoutubeDL`, maps yt-dlp exceptions to our own and returns the list of
+  produced file paths.
 - **History / skip-already-downloaded:** `HistoryArchive` is passed as yt-dlp's
   `download_archive` (membership check means "skip"; it must stay truthy, see `__bool__`).
   `HistoryRecorder` is an `after_move` postprocessor that writes the record. Video and audio are
   tracked separately (`kind`). `force=True` bypasses the archive.
-- **Pause/cancel:** the progress hook from `_make_hook` raises yt-dlp `DownloadCancelled` when
+- **Pause/cancel:** the progress hook from `progress.make_hook` raises yt-dlp `DownloadCancelled` when
   `cancel_event` is set, which surfaces as `DownloadCancelledError`. Pause keeps `.part` files so
-  yt-dlp resumes; cancel removes them (`DownloadQueue._cleanup_partials`). The ffmpeg merge/convert
+  yt-dlp resumes; cancel removes them (`item.cleanup_partials`). The ffmpeg merge/convert
   step cannot be interrupted, so a stop takes effect after it.
 - **Threading:** `DownloadQueue` runs one daemon thread per active item (≤ `max_workers`, 1–5),
-  guards state with `_lock`, retries network failures with `RETRY_DELAYS` (never `FFmpegNotFoundError`),
-  and calls `on_update(item)` **from worker threads**. The GUI only pushes item ids into a
-  `SimpleQueue` there and renders in `App._poll` (Tk `after`, 100 ms). Other background work
-  (e.g. "Xem độ phân giải") sends callables through `App._ui_calls`, which `_poll` also drains.
+  guards state with `_lock`, and calls `on_update(item)` **from worker threads**. Each thread runs an
+  `ItemRunner`, which retries network failures with `RETRY_DELAYS` (never `FFmpegNotFoundError`) and
+  *returns* the final status; `DownloadQueue._worker` sets it and drops the thread under one lock.
+  The GUI only pushes item ids into a `SimpleQueue` in `on_update` and renders in `App._poll` (Tk
+  `after`, 100 ms). Other background work (e.g. "Xem độ phân giải") goes through
+  `BackgroundTasks.run(work, on_success, on_error, name=...)`; the callbacks run on the Tk thread
+  when `_poll` calls `drain()`. Read widget values before calling `run`, not inside `work`.
   **Never touch Tk widgets from a worker thread.**
+- **GUI structure:** panels and tabs never import `App` or each other (except `InputPanel`, which
+  owns `FormatOptions` and `CookiePicker`). `App` passes in the queue, history, `BackgroundTasks`
+  and small callbacks (`on_added`, `get_output_dir`). Widget creation order is the Tab-key order.
+  Don't name methods or attributes after Tk ones (`update`, `state`, `configure`…).
 - **Resolution choice:** `quality` is `"best"` or any height (`normalize_quality`). Selection uses
   yt-dlp `format_sort` (`res:N` = largest ≤ N, else smallest above; `res` is the short side, so
   Shorts/21:9 work), not `[height<=N]` filters. See `config.QUALITY_PRESETS` and
   `downloader.format_sort_for`. `list_resolutions(media)` gives the real per-video list.
-- **Recording:** `recorder.Recorder.start()` opens `ffmpeg` (`encoder_command`) with stdin as a pipe
+- **Recording:** `Recorder.start()` has `FFmpegEncoder` open `ffmpeg` with stdin as a pipe
   and a `yv-recorder` thread that reads 100 ms loopback blocks via `soundcard` and writes them to it;
-  `stop()` closes stdin and waits for ffmpeg. `soundcard` is imported lazily (`_soundcard()`), so
-  nothing else needs it. The GUI "Ghi âm" tab polls `elapsed`/`level`/`error` in `_poll`; `stop()`
-  runs off the Tk thread and reports back via `_ui_calls`. Recordings are not added to history.
+  `stop()` closes stdin and waits for ffmpeg. `soundcard` is imported lazily (`load_soundcard()`), so
+  nothing else needs it. `RecordTab.update_status` (called by `_poll`) reads `elapsed`/`level`/`error`;
+  `stop()` runs off the Tk thread through `BackgroundTasks`. Recordings are not added to history.
   Tests inject `source_factory`/`popen` (`Recorder`) and `recorder_factory`/`list_devices` (`App`),
   so they never open a real sound device or ffmpeg.
 - **Sites & login cookies:** nothing is YouTube-specific; URLs go straight to yt-dlp (Facebook,
@@ -94,7 +118,7 @@ Key flows:
   `download_video`, `download_audio` and `DownloadQueue.add`; `Cookies.apply` sets `cookiefile` /
   `cookiesfrombrowser`. yt-dlp errors (incl. `CookieLoadError`, which is not a `DownloadError`) are
   caught as `YoutubeDLError` and passed through `friendly_error` for Vietnamese login hints.
-- **Console output:** all yt-dlp opts carry `logger=_SilentLogger()` so yt-dlp never prints its own
+- **Console output:** all yt-dlp opts carry `logger=SilentLogger()` so yt-dlp never prints its own
   `ERROR:` lines; errors reach the user once, via our exceptions. In the CLI, always wrap titles,
   file names, paths and error text in `rich.markup.escape()` — otherwise Rich swallows `[jNQX…]`
   ids and `[twitter]` tags as markup.
@@ -107,7 +131,7 @@ Key flows:
   only muxed formats, e.g. Facebook); `StripAudioSourceMarker` renames the result back to `… [id].mp3`.
 - **Errors:** the core raises `YoutubeVaultError` subclasses (`FFmpegNotFoundError`,
   `DownloadFailedError`, `DownloadCancelledError`). The CLI turns them into Rich messages and
-  `typer.Exit(1)` (`cli._run_download`). The GUI shows them per item.
+  `typer.Exit(1)` (`cli.progress.run_download`). The GUI shows them per item.
 
 ## Testing rules
 
@@ -125,6 +149,10 @@ Key flows:
 - Queue tests monkeypatch `downloader.download_video/download_audio` and poll with
   `wait_for(cond)` (`tests/test_download_queue.py`). Build queues with that file's `make_queue()`
   helper, which defaults `retry_delays=(0,)` so retries don't sleep.
+- Patch a function in the module that looks it up, e.g. `cli.history_commands.open_folder`. For
+  libraries, patch the library itself (`yt_dlp.YoutubeDL`, `shutil.which`, `tkinter.messagebox.…`).
+- GUI tests reach widgets through their panel or tab, e.g. `app.input_panel.url_text`,
+  `app.queue_tab.tree`. `BackgroundTasks` is tested without a display (`tests/test_gui_background.py`).
 - GUI tests cover pure helpers (`parse_urls`, `format_row`, `item_percent`, `quality_choices`),
   plus live-widget tests that use the `tk_root` fixture (it skips when Tk has no display) and
   `_pump(root, cond)` to drive the event loop until a condition holds.
@@ -139,7 +167,9 @@ Key flows:
 - `from __future__ import annotations` at the top of every module. Full type hints, `@dataclass`
   for value objects, `str`-valued `Enum`s for choices.
 - Tunables and presets live in `config.py`, not inline.
-- New CLI options use the `Annotated[..., typer.Option(...)]` style already in `cli.py`.
+- New CLI options use the `Annotated[..., typer.Option(...)]` style already in `cli/options.py`.
+- Keep code easy to read: classes ≤ 200 lines, source files ≤ 250. When one grows past that, move a
+  separate responsibility into its own class or module (composition, not mixins).
 - Every user-visible feature gets a section or row in `README.md` (English; quote Vietnamese UI labels).
 - Commits so far are phase-sized: `Phase N: <summary>`.
 

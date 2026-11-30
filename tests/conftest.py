@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import shutil
 from typing import Any
 
 import pytest
+import yt_dlp
 
-from youtube_vault import config, downloader
+from youtube_vault import config
 from youtube_vault.history import History, make_archive_id
 
 
@@ -83,15 +85,15 @@ def fake_ydl(monkeypatch: pytest.MonkeyPatch) -> type[FakeYoutubeDL]:
     FakeYoutubeDL.error = None
     FakeYoutubeDL.hook_events = []
     FakeYoutubeDL.postprocess_error = None
-    monkeypatch.setattr(downloader.yt_dlp, "YoutubeDL", FakeYoutubeDL)
+    monkeypatch.setattr(yt_dlp, "YoutubeDL", FakeYoutubeDL)
     return FakeYoutubeDL
 
 
 @pytest.fixture
 def ffmpeg_present(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(downloader.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
 
 
 @pytest.fixture
 def ffmpeg_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(downloader.shutil, "which", lambda name: None)
+    monkeypatch.setattr(shutil, "which", lambda name: None)

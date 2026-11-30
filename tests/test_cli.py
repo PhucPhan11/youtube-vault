@@ -5,9 +5,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from youtube_vault import cli as cli_module
 from youtube_vault import downloader, recorder
-from youtube_vault.cli import app
+from youtube_vault.cli import app, history_commands
 from youtube_vault.downloader import DownloadFailedError, FormatInfo, MediaInfo, ProgressEvent
 from youtube_vault.history import History
 
@@ -296,7 +295,7 @@ def test_history_clear_requires_confirmation():
 def test_history_open_calls_open_folder(monkeypatch):
     _, a, _ = _seed_history()
     opened = []
-    monkeypatch.setattr(cli_module, "open_folder", opened.append)
+    monkeypatch.setattr(history_commands, "open_folder", opened.append)
     result = runner.invoke(app, ["history", "open", str(a.id)])
     assert result.exit_code == 0
     assert opened == ["C:/x/zoo.mp4"]
