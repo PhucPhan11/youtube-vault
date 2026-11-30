@@ -306,6 +306,24 @@ def test_history_open_unknown_id():
     assert result.exit_code == 1
 
 
+def test_history_open_missing_folder(tmp_path):
+    record = History().add(
+        "youtube gone", "video", title="Gone", filepath=str(tmp_path / "gone" / "clip.mp4"))
+    result = runner.invoke(app, ["history", "open", str(record.id)])
+    assert result.exit_code == 1
+    assert "Không tìm thấy thư mục" in result.output
+
+
+def test_history_unavailable_exits_with_message(monkeypatch):
+    def broken():
+        raise OSError("ổ đĩa lỗi")
+
+    monkeypatch.setattr(history_commands, "History", broken)
+    result = runner.invoke(app, ["history", "list"])
+    assert result.exit_code == 1
+    assert "ổ đĩa lỗi" in result.output
+
+
 def test_video_reports_skipped(monkeypatch, tmp_path):
     def fake_download(url, quality, output_dir, progress_callback, **kwargs):
         assert kwargs["history"] is not None

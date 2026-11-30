@@ -19,8 +19,9 @@ auto-retry, SQLite download history). Python ≥ 3.11, managed with **uv**, buil
 ## Commands
 
 ```bash
-uv sync                                   # create/refresh .venv (incl. dev group: pytest)
-uv run pytest                             # full suite (~5 s, fully offline)
+uv sync                                   # create/refresh .venv (incl. dev group: pytest, pytest-cov)
+uv run pytest                             # full suite (~15-30 s, fully offline)
+uv run pytest --cov                       # full suite + coverage; fails at 90% or below
 uv run pytest tests/test_download_queue.py -k pause -q
 uv run youtube-vault --help               # commands: video, audio, record, info, sites, history, gui
 uv run youtube-vault sites -s insta       # offline: is a site supported by yt-dlp?
@@ -89,6 +90,8 @@ Key flows:
   guards state with `_lock`, and calls `on_update(item)` **from worker threads**. Each thread runs an
   `ItemRunner`, which retries network failures with `RETRY_DELAYS` (never `FFmpegNotFoundError`) and
   *returns* the final status; `DownloadQueue._worker` sets it and drops the thread under one lock.
+  On cancel, `_worker` deletes the partial files **before** that: once the item can be retried,
+  its `.part` files may belong to the new download.
   The GUI only pushes item ids into a `SimpleQueue` in `on_update` and renders in `App._poll` (Tk
   `after`, 100 ms). Other background work (e.g. "Xem độ phân giải") goes through
   `BackgroundTasks.run(work, on_success, on_error, name=...)`; the callbacks run on the Tk thread
@@ -154,13 +157,20 @@ Key flows:
 - GUI tests reach widgets through their panel or tab, e.g. `app.input_panel.url_text`,
   `app.queue_tab.tree`. `BackgroundTasks` is tested without a display (`tests/test_gui_background.py`).
 - GUI tests cover pure helpers (`parse_urls`, `format_row`, `item_percent`, `quality_choices`),
-  plus live-widget tests that use the `tk_root` fixture (it skips when Tk has no display) and
-  `_pump(root, cond)` to drive the event loop until a condition holds.
+  plus live-widget tests that use the `tk_root` fixture (`tests/conftest.py`; it skips when Tk has
+  no display) and `_pump(root, cond)` to drive the event loop until a condition holds.
+  `tests/test_gui_tabs.py` tests the queue and history tabs on their own, without threads.
+- Keep the `gc.collect()` in the `tk_root` teardown. It frees Tk variables on the main thread; if a
+  worker thread collects them, Tk can stall it (`main thread is not in main loop`).
 - yt-dlp format selection is tested offline with the **real** `YoutubeDL.process_ie_result(...,
   download=False)` on synthetic format lists (`_select` in `tests/test_downloader.py`). Extend it
   whenever `VIDEO_FORMAT` or `QUALITY_PRESETS` change.
-- Every behaviour change ships with a test. `uv run pytest` must be green before finishing (the
-  Stop hook enforces it, see below).
+- Every behaviour change ships with a test. `uv run pytest --cov` must be green before finishing
+  (the Stop hook checks it, see below).
+- **Combined line + branch coverage must stay above 90%.** The limit is `fail_under` in
+  `pyproject.toml`. If it fails, add tests that check behaviour. Don't lower the limit, exclude
+  code or add `# pragma: no cover`. Keep `--cov` out of pytest's `addopts`, or partial runs (`-k`,
+  single files) will fail the limit. GUI tests need a display to count towards coverage.
 
 ## Conventions
 
@@ -188,9 +198,12 @@ Key flows:
 
 - `.claude/settings.json`: allowlist for safe commands (pytest, `--help`, `info`, `history list`,
   read-only git and `idea` tools), plus the Stop hook.
-- **Stop hook** `.claude/hooks/run_tests.py`: when `src/`, `tests/`, `pyproject.toml` or
-  `uv.lock` have uncommitted changes, it runs pytest before you finish. On failure it blocks with
-  the tail of the output, so fix the tests and don't work around the hook.
+- **Stop hook** `.claude/hooks/run_tests.py`: when `src/`, `tests/`, `pyproject.toml`, `uv.lock` or
+  the hook itself have uncommitted changes, it runs pytest with coverage before you finish. If a
+  test fails or coverage is too low, it blocks with the tail of the output (a test failure hides
+  the coverage table). Fix the cause and don't work around the hook. After a block it skips the
+  next check (`stop_hook_active`), so re-run `uv run pytest --cov` yourself after a fix. The hook
+  needs `uv` on PATH; without it, the check doesn't run and nothing is blocked.
 - Skills: `/launch-app` (run the CLI or GUI and smoke-check it), `/add-feature` (end-to-end
   checklist: config → core → CLI → GUI → tests → README).
 - **Knowledge graph** (`graphify-out/`, see the `## graphify` section below): `graph.json`,

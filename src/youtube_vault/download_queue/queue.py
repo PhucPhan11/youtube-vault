@@ -224,6 +224,9 @@ class DownloadQueue:
                 notify=self._notify,
             )
             final = runner.run()
+            # Clean up before a retry is possible: its .part files would have the same names.
+            if final == ItemStatus.CANCELLED:
+                cleanup_partials(item)
         except Exception as exc:  # safety net: never let the thread die silently
             item.error = f"Lỗi không mong muốn: {exc}"
         finally:
@@ -231,7 +234,5 @@ class DownloadQueue:
             with self._lock:
                 item.status = final
                 self._threads.pop(item.id, None)
-            if final == ItemStatus.CANCELLED:
-                cleanup_partials(item)
             self._notify(item)
             self._maybe_start()

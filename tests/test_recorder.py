@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -25,6 +26,7 @@ from youtube_vault.recorder import (
     encoder_command,
     output_path,
 )
+from youtube_vault.recorder.devices import soundcard_source
 from youtube_vault.recorder.encoder import FFmpegEncoder
 
 BLOCK = int(RECORD_SAMPLE_RATE * RECORD_BLOCK_SECONDS)
@@ -206,6 +208,72 @@ def test_missing_soundcard_is_unavailable(monkeypatch, ffmpeg_present, tmp_path)
     with pytest.raises(RecorderUnavailableError):
         Recorder(tmp_path, popen=_fake_popen(procs)).start()
     assert procs == []  # ffmpeg is not started when the library is missing
+
+
+def test_missing_soundcard_on_macos_suggests_blackhole(monkeypatch):
+    monkeypatch.setitem(sys.modules, "soundcard", None)
+    monkeypatch.setattr(sys, "platform", "darwin")
+    with pytest.raises(RecorderUnavailableError, match="BlackHole"):
+        recorder.list_output_devices()
+
+
+# -------------------------------- devices ----------------------------------- #
+class FakeSoundcard:
+    """Stands in for the ``soundcard`` library."""
+
+    def __init__(self) -> None:
+        self.error: Exception | None = None
+        self.opened: list[tuple[str, bool, int, int]] = []
+
+    def default_speaker(self):
+        if self.error is not None:
+            raise self.error
+        return SimpleNamespace(name="Loa B")
+
+    def all_speakers(self):
+        return [SimpleNamespace(name=n) for n in ("Loa A", "Loa B", "Loa C")]
+
+    def get_speaker(self, name):
+        if self.error is not None:
+            raise self.error
+        return SimpleNamespace(name=name)
+
+    def get_microphone(self, name, include_loopback):
+        def open_recorder(samplerate, channels):
+            self.opened.append((name, include_loopback, samplerate, channels))
+            return f"source:{name}"
+
+        return SimpleNamespace(recorder=open_recorder)
+
+
+@pytest.fixture
+def fake_soundcard(monkeypatch) -> FakeSoundcard:
+    sc = FakeSoundcard()
+    monkeypatch.setitem(sys.modules, "soundcard", sc)
+    return sc
+
+
+def test_output_devices_list_default_first_without_duplicates(fake_soundcard):
+    assert recorder.list_output_devices() == ["Loa B", "Loa A", "Loa C"]
+
+
+def test_output_devices_error_is_unavailable(fake_soundcard):
+    fake_soundcard.error = RuntimeError("không có loa")
+    with pytest.raises(RecorderUnavailableError, match="không có loa"):
+        recorder.list_output_devices()
+
+
+@pytest.mark.parametrize(("device", "expected"), [(None, "Loa B"), ("Loa C", "Loa C")])
+def test_soundcard_source_opens_speaker_loopback(fake_soundcard, device, expected):
+    assert soundcard_source(device) == f"source:{expected}"
+    assert fake_soundcard.opened == [(expected, True, RECORD_SAMPLE_RATE, RECORD_CHANNELS)]
+
+
+@pytest.mark.parametrize(("device", "shown"), [(None, "loa mặc định"), ("Loa C", "Loa C")])
+def test_soundcard_source_error_names_the_device(fake_soundcard, device, shown):
+    fake_soundcard.error = RuntimeError("thiết bị bận")
+    with pytest.raises(RecorderUnavailableError, match=f"'{shown}': thiết bị bận"):
+        soundcard_source(device)
 
 
 # ----------------------------- FFmpegEncoder -------------------------------- #

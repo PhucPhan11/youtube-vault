@@ -65,8 +65,8 @@ say so in your summary. Read `CLAUDE.md` first if it isn't in context.
 
 ## 7. Verify
 ```bash
-uv run pytest
+uv run pytest --cov   # tests pass and combined coverage stays above 90%
 ```
 Then use `/launch-app` for a real-app smoke check of the touched front-end(s). The Stop hook will
-re-run pytest. Fix failures, don't bypass them. A second Stop hook refreshes
+re-run this check. Fix failures and add tests for missing coverage; don't bypass the check. A second Stop hook refreshes
 `graphify-out/graph.json`; commit it together with the code change.

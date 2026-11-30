@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import shutil
 from typing import Any
 
@@ -97,3 +98,22 @@ def ffmpeg_present(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def ffmpeg_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(shutil, "which", lambda name: None)
+
+
+@pytest.fixture
+def tk_root():
+    """A hidden Tk window; skips the test when there is no display."""
+    tk = pytest.importorskip("tkinter")
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Không có màn hình cho Tk: {exc}")
+    root.withdraw()
+    yield root
+    try:
+        root.destroy()
+    except tk.TclError:
+        pass
+    # Free this test's Tk variables here, on the main thread. If a later test's worker thread
+    # collects them instead, Tk can stall that thread ("main thread is not in main loop").
+    gc.collect()

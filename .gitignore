@@ -8,6 +8,9 @@ dist/
 # Môi trường ảo & công cụ
 .venv/
 .pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
 
 # IDE / công cụ cục bộ
 .idea/*

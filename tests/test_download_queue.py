@@ -12,6 +12,8 @@ import pytest
 
 from youtube_vault import downloader
 from youtube_vault.download_queue import DownloadQueue, ItemStatus
+from youtube_vault.download_queue import queue as queue_module
+from youtube_vault.download_queue.item import cleanup_partials
 from youtube_vault.downloader import (
     DownloadCancelledError,
     DownloadFailedError,
@@ -20,7 +22,7 @@ from youtube_vault.downloader import (
 )
 
 
-def wait_for(cond: Callable[[], bool], timeout: float = 3.0) -> None:
+def wait_for(cond: Callable[[], bool], timeout: float = 10.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if cond():
@@ -155,6 +157,43 @@ def test_cancel_running_removes_part_files(fake, make_queue, tmp_path):
     assert q.cancel(item.id)
     wait_for(lambda: item.status == ItemStatus.CANCELLED)
     assert not part.exists()
+
+
+def test_cancel_cleans_up_before_item_becomes_retryable(fake, make_queue, tmp_path, monkeypatch):
+    """Otherwise a quick retry could lose its new .part file to the old worker's cleanup."""
+    part = tmp_path / "Clip [v1].mp4.part"
+    fake.write_part = part
+    q = make_queue()
+    seen: list[tuple[ItemStatus, int]] = []
+
+    def spy(item):
+        seen.append((item.status, q.running_count))
+        cleanup_partials(item)
+
+    monkeypatch.setattr(queue_module, "cleanup_partials", spy)
+    item = q.add("v1", output_dir=tmp_path)
+    wait_for(lambda: item.progress is not None)
+    assert q.cancel(item.id)
+    wait_for(lambda: item.status == ItemStatus.CANCELLED and len(seen) == 1)
+
+    assert seen == [(ItemStatus.DOWNLOADING, 1)]
+    assert not part.exists()
+
+
+def test_cancel_cleanup_error_still_frees_the_worker(fake, make_queue, tmp_path, monkeypatch):
+    def boom(item):
+        raise RuntimeError("ổ đĩa lỗi")
+
+    monkeypatch.setattr(queue_module, "cleanup_partials", boom)
+    q = make_queue(max_workers=1)
+    first = q.add("v1", output_dir=tmp_path)
+    wait_for(lambda: first.progress is not None)
+    second = q.add("v2", output_dir=tmp_path)
+    assert q.cancel(first.id)
+    wait_for(lambda: second.progress is not None)  # the only worker slot is free again
+
+    assert first.status == ItemStatus.CANCELLED
+    assert "ổ đĩa lỗi" in first.error
 
 
 def test_pause_keeps_part_files(fake, make_queue, tmp_path):
@@ -337,3 +376,81 @@ def test_cookies_passed_to_downloader(fake, make_queue, tmp_path):
     audio = q.add("fb2", kind="audio", output_dir=tmp_path, cookies=cookies)
     wait_for(lambda: video.status == audio.status == ItemStatus.COMPLETED)
     assert [c["cookies"] for c in fake.calls] == [cookies, cookies]
+
+
+def test_cancel_paused_item_removes_part_files(fake, make_queue, tmp_path):
+    part = tmp_path / "Clip [v1].mp4.part"
+    fake.write_part = part
+    q = make_queue()
+    item = q.add("v1", output_dir=tmp_path)
+    wait_for(lambda: item.progress is not None)
+    q.pause(item.id)
+    wait_for(lambda: item.status == ItemStatus.PAUSED)
+    assert part.exists()
+
+    assert q.cancel(item.id)
+    assert item.status == ItemStatus.CANCELLED
+    assert not part.exists()
+
+
+def test_cancel_failed_item_removes_part_files(make_queue, tmp_path, monkeypatch):
+    final = tmp_path / "Clip [v1].mp4"
+    part = tmp_path / "Clip [v1].mp4.part"
+
+    def fail_midway(url, **kwargs):
+        part.write_bytes(b"x")
+        kwargs["progress_callback"](ProgressEvent("downloading", str(final), 1, 10))
+        raise DownloadFailedError("lỗi mạng")
+
+    monkeypatch.setattr(downloader, "download_video", fail_midway)
+    q = make_queue(max_retries=0)
+    item = q.add("v1", output_dir=tmp_path)
+    wait_for(lambda: item.status == ItemStatus.FAILED)
+    assert part.exists()  # kept so a retry can resume
+
+    assert not q.pause(item.id)  # only running or queued items can be paused
+    assert q.cancel(item.id)
+    assert item.status == ItemStatus.CANCELLED
+    assert not part.exists()
+
+
+def test_unknown_ids_are_rejected(make_queue):
+    q = make_queue()
+    assert q.get(99) is None
+    assert not q.pause(99)
+    assert not q.cancel(99)
+    assert not q.resume(99)
+
+
+def test_running_item_cannot_be_resumed(fake, make_queue, tmp_path):
+    q = make_queue()
+    item = q.add("v1", output_dir=tmp_path)
+    wait_for(lambda: item.progress is not None)
+    assert not q.resume(item.id)
+    assert len(fake.calls) == 1
+
+
+def test_on_update_error_does_not_stop_the_download(fake, make_queue, tmp_path):
+    notified: list[int] = []
+
+    def broken_ui(item):
+        notified.append(item.id)
+        raise RuntimeError("lỗi giao diện")
+
+    fake.gate.set()
+    q = make_queue(on_update=broken_ui)
+    item = q.add("v1", output_dir=tmp_path)
+    wait_for(lambda: item.status == ItemStatus.COMPLETED)
+    assert notified
+    assert item.error is None
+
+
+def test_unexpected_error_fails_item_and_frees_the_worker(fake, make_queue, tmp_path):
+    fake.error = RuntimeError("bất ngờ")
+    q = make_queue(max_workers=1)
+    items = [q.add(url, output_dir=tmp_path) for url in ("v1", "v2")]
+    # One worker slot: v2 can only run if v1's failure freed it.
+    wait_for(lambda: all(i.status == ItemStatus.FAILED for i in items))
+    assert all(i.error == "Lỗi không mong muốn: bất ngờ" for i in items)
+    assert len(fake.calls) == 2  # not retried
+    wait_for(lambda: q.running_count == 0)

@@ -68,8 +68,8 @@
           {
             "type": "command",
             "command": "uv run --quiet --project \"$CLAUDE_PROJECT_DIR\" python \"$CLAUDE_PROJECT_DIR/.claude/hooks/run_tests.py\"",
-            "timeout": 180,
-            "statusMessage": "Running pytest..."
+            "timeout": 300,
+            "statusMessage": "Running pytest with coverage..."
           },
           {
             "type": "command",

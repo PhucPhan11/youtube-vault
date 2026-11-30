@@ -112,22 +112,7 @@ def test_quality_choices_real_list_with_size():
 
 
 # ------------------------------ smoke test --------------------------------- #
-@pytest.fixture
-def tk_root():
-    tk = pytest.importorskip("tkinter")
-    try:
-        root = tk.Tk()
-    except tk.TclError as exc:
-        pytest.skip(f"Không có màn hình cho Tk: {exc}")
-    root.withdraw()
-    yield root
-    try:
-        root.destroy()
-    except tk.TclError:
-        pass
-
-
-def _pump(root, cond, timeout=3.0):
+def _pump(root, cond, timeout=10.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         root.update()
@@ -479,3 +464,125 @@ def test_app_invalid_cookie_file_adds_nothing(tk_root, history, monkeypatch, tmp
     assert "Không tìm thấy file cookie" in warnings[0]
     assert "facebook.com" in app.input_panel.url_text.get("1.0", "end")  # URL kept so it can be fixed
     app.close()
+
+
+def test_app_choose_cookie_file(tk_root, history, monkeypatch, tmp_path):
+    from youtube_vault.gui import COOKIES_FILE_LABEL, COOKIES_NONE_LABEL, App
+
+    chosen = [""]  # "" = the user cancelled the dialog
+    monkeypatch.setattr("tkinter.filedialog.askopenfilename", lambda **kw: chosen[0])
+    app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
+    picker = app.input_panel.cookie_picker
+    picker._choose_file()
+    assert picker.cookies_mode_var.get() == COOKIES_NONE_LABEL
+    assert picker.cookies_file_var.get() == ""
+
+    chosen[0] = str(tmp_path / "c.txt")
+    picker._choose_file()
+    assert picker.cookies_mode_var.get() == COOKIES_FILE_LABEL
+    assert picker.cookies_file_var.get() == chosen[0]
+    assert str(picker.cookies_entry.cget("state")) == "normal"
+    app.close()
+
+
+# ------------------------------ input panel --------------------------------- #
+def test_app_choose_output_dir(tk_root, history, monkeypatch, tmp_path):
+    from youtube_vault.gui import App
+
+    chosen = [""]  # "" = the user cancelled the dialog
+    monkeypatch.setattr("tkinter.filedialog.askdirectory", lambda **kw: chosen[0])
+    app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
+    before = app.input_panel.output_dir()
+    app.input_panel._choose_dir()
+    assert app.input_panel.output_dir() == before
+
+    chosen[0] = str(tmp_path)
+    app.input_panel._choose_dir()
+    assert app.input_panel.output_dir() == str(tmp_path)
+    app.close()
+
+
+def test_app_without_url_shows_info(tk_root, history, monkeypatch):
+    from youtube_vault.gui import App
+
+    infos: list[str] = []
+    monkeypatch.setattr("tkinter.messagebox.showinfo", lambda title, msg, **kw: infos.append(msg))
+    app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
+    app.input_panel.fetch_resolutions()
+    assert app.input_panel.add_from_input() == []
+    assert len(infos) == 2
+    assert "độ phân giải" in infos[0]
+    assert "ít nhất một link" in infos[1]
+    assert app.queue.items() == []
+    app.close()
+
+
+def test_app_invalid_lines_are_reported(tk_root, history, monkeypatch):
+    from youtube_vault.gui import App
+
+    warnings: list[str] = []
+    monkeypatch.setattr("tkinter.messagebox.showwarning", lambda title, msg, **kw: warnings.append(msg))
+    app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
+    app.input_panel.url_text.insert("1.0", "not-a-url\n")
+    assert app.input_panel.add_from_input() == []
+    assert "not-a-url" in warnings[0]
+    app.close()
+
+
+def test_app_fetch_resolutions_invalid_cookie_file(tk_root, history, monkeypatch, tmp_path):
+    from youtube_vault.gui import COOKIES_FILE_LABEL, App
+
+    fetched: list[str] = []
+    warnings: list[str] = []
+    monkeypatch.setattr(downloader, "get_info", lambda url, **kw: fetched.append(url))
+    monkeypatch.setattr("tkinter.messagebox.showwarning", lambda title, msg, **kw: warnings.append(msg))
+    app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
+    app.input_panel.cookie_picker.cookies_mode_var.set(COOKIES_FILE_LABEL)
+    app.input_panel.cookie_picker.cookies_file_var.set(str(tmp_path / "nope.txt"))
+    app.input_panel.url_text.insert("1.0", "https://youtu.be/a")
+    app.input_panel.fetch_resolutions()
+    assert "Không tìm thấy file cookie" in warnings[0]
+    assert fetched == []
+    assert str(app.input_panel.format_options.res_button.cget("state")) == "normal"
+    app.close()
+
+
+def test_app_fetch_resolutions_none_found_keeps_standard_list(tk_root, history, monkeypatch):
+    from youtube_vault.gui import App
+
+    monkeypatch.setattr(downloader, "get_info", lambda url, **kw: MediaInfo(id="x", title="Clip"))
+    app = App(tk_root, history=history, download_queue=DownloadQueue(), check_ffmpeg=False)
+    app.input_panel.url_text.insert("1.0", "https://youtu.be/a")
+    app.input_panel.fetch_resolutions()
+    _pump(tk_root, lambda: "dùng danh sách chuẩn" in app.input_panel.res_status_var.get())
+    assert "4320p (8K)" in app.input_panel.format_options.option_combo.cget("values")
+    assert app.input_panel.format_options.selected_quality() == "best"
+    assert str(app.input_panel.format_options.res_button.cget("state")) == "normal"
+    app.close()
+
+
+# --------------------------------- startup ---------------------------------- #
+def test_app_warns_when_ffmpeg_is_missing(tk_root, history, monkeypatch, ffmpeg_missing):
+    from youtube_vault.gui import App
+
+    warnings: list[str] = []
+    monkeypatch.setattr("tkinter.messagebox.showwarning", lambda title, msg, **kw: warnings.append(msg))
+    app = App(tk_root, history=history, download_queue=DownloadQueue())
+    _pump(tk_root, lambda: warnings)
+    assert "ffmpeg" in warnings[0]
+    app.close()
+
+
+def test_app_works_when_history_cannot_be_opened(tk_root, monkeypatch):
+    from youtube_vault.gui import App
+
+    def broken():
+        raise OSError("ổ đĩa lỗi")
+
+    monkeypatch.setattr("youtube_vault.gui.app.History", broken)
+    app = App(tk_root, check_ffmpeg=False)
+    assert app.history is None
+    assert app.queue.history is None
+    assert app.history_tab.info_var.get() == "Không mở được file lịch sử."
+    app.close()
+    app.close()  # closing twice is harmless

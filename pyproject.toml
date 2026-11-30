@@ -20,6 +20,7 @@ youtube-vault-gui = "youtube_vault.gui:main"
 [dependency-groups]
 dev = [
     "pytest",
+    "pytest-cov>=7.1.0",
 ]
 
 [build-system]
@@ -31,3 +32,14 @@ packages = ["src/youtube_vault"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["youtube_vault"]
+branch = true
+
+[tool.coverage.report]
+# Combined line + branch coverage must stay above 90%. Two decimals, so 89.6 is not rounded up to 90.
+precision = 2
+fail_under = 90.01
+show_missing = true
+skip_covered = true

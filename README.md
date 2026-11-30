@@ -272,8 +272,13 @@ tests/                 # unit tests; yt-dlp is mocked (nothing is really downloa
 ## Running the tests
 
 ```bash
-uv run pytest
+uv run pytest          # run the tests
+uv run pytest --cov    # run the tests and check coverage
 ```
+
+The second command lists the lines that aren't tested. It fails unless combined line and branch
+coverage is above 90%. The GUI tests need a display. Without one they are skipped, which lowers
+coverage.
 
 ## IntelliJ IDEA run configurations
 
