@@ -11,7 +11,8 @@ auto-retry, SQLite download history). It can also record system audio. Python â‰
   docstrings, identifiers, test comments/docstrings, package metadata.
 - **Vietnamese (the app's UI):** everything the end user sees: CLI `help=` text, **Typer command
   docstrings** (Typer shows them as CLI help), Rich console messages, GUI labels/messages, exception
-  messages and hints (`friendly_error`), and the recording filename template (`RECORD_FILENAME`).
+  messages and hints (`friendly_error`), the recording filename template (`RECORD_FILENAME`), and
+  the messages in `youtube-vault.cmd`.
   Tests that assert those strings keep the Vietnamese text.
 - When the README mentions a GUI label, quote the Vietnamese label and gloss it in English the first
   time, e.g. *Táº£i MP3* (Download MP3).
@@ -33,6 +34,7 @@ uv run youtube-vault gui                  # blocks until the window is closed
   `PYTHONIOENCODING=utf-8` a cp1252 console crashes with `UnicodeEncodeError`. Always prefix
   manual CLI runs: `PYTHONIOENCODING=utf-8 uv run youtube-vault --help`.
 - `python` on PATH may be the Windows Store stub; always go through `uv run`.
+- `youtube-vault.cmd` opens the GUI on double-click. Keep it UTF-8 without a BOM, CRLF, no labels.
 
 ## Architecture
 
