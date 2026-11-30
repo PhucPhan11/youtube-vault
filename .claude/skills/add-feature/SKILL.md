@@ -6,7 +6,9 @@ description: End-to-end checklist for adding or changing a youtube-vault feature
 # Add a feature to youtube-vault
 
 Work through the layers in order. Skip a layer only when the feature truly doesn't touch it, and
-say so in your summary. Read `CLAUDE.md` first if it isn't in context.
+say so in your summary. **Before designing**, read `CLAUDE.md` if it isn't in context, and the
+`.claude/rules/` files for the areas you will change (`CLAUDE.md` lists them). They may not have
+loaded yet.
 
 ## 0. Orient with the knowledge graph
 - Before opening source files, ask the graph about the symbols you will touch:
@@ -25,7 +27,8 @@ say so in your summary. Read `CLAUDE.md` first if it isn't in context.
 - Signal failures with a `YoutubeVaultError` subclass. Don't let raw yt-dlp exceptions escape `session.run`.
 - If the feature affects queue items: add fields to `DownloadItem` (`item.py`) and pass download
   options on in `ItemRunner._download` (`runner.py`). Scheduling changes go in `queue.py`: keep state
-  changes there under `self._lock`, and call `self._notify(item)` after each change. `on_update` runs on worker threads.
+  changes there under `self._lock`, and call `self._notify(item)` after each change. `on_update`
+  runs on worker threads.
 - If it affects history: change the schema in `_SCHEMA` (`history.py`) in a backward-compatible
   way. Existing users already have a `history.db`.
 
@@ -49,13 +52,8 @@ say so in your summary. Read `CLAUDE.md` first if it isn't in context.
   without Tk.
 
 ## 5. Tests: `tests/`
-- Core: `fake_ydl` (assert on `fake_ydl.instances[-1].opts`), `ffmpeg_present`/`ffmpeg_missing`,
-  `history`.
-- CLI: `CliRunner().invoke(app, [...])`, monkeypatching `downloader.*`.
-- Queue: monkeypatch `downloader.download_video/download_audio` and use `wait_for(...)`.
-- GUI: test the pure helpers.
+- Follow `.claude/rules/testing.md` (fixtures, patching, and CLI, queue and GUI test patterns).
 - Cover the happy path, the main error path, and any skip/force or pause/cancel interaction.
-- No network, no real ffmpeg, no real `~/.youtube-vault`.
 
 ## 6. Docs: `README.md` (English)
 - Add a usage example and update the options table and/or the GUI section. Quote GUI labels in
@@ -68,5 +66,5 @@ say so in your summary. Read `CLAUDE.md` first if it isn't in context.
 uv run pytest --cov   # tests pass and combined coverage stays above 90%
 ```
 Then use `/launch-app` for a real-app smoke check of the touched front-end(s). The Stop hook will
-re-run this check. Fix failures and add tests for missing coverage; don't bypass the check. A second Stop hook refreshes
-`graphify-out/graph.json`; commit it together with the code change.
+re-run this check. Fix failures and add tests for missing coverage; don't bypass the check. A
+second Stop hook refreshes `graphify-out/graph.json`; commit it together with the code change.
