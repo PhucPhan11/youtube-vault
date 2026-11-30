@@ -6,66 +6,66 @@
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 1, .lock 1, .iml 1)
 
 ## Summary
-- 925 nodes · 2136 edges · 53 communities (37 shown, 16 thin omitted)
-- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 337 edges (avg confidence: 0.87)
+- 941 nodes · 2180 edges · 51 communities (38 shown, 13 thin omitted)
+- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 348 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `544b0ecf`
+- Built from commit: `c909905b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- test_recorder.py
-- download_commands.py
-- SQLite Download History
 - Project Docs & Design Rules
-- Queue Tests & Row Formatting
-- ffmpeg.py
-- app.py
+- Download History & History Tab
+- Record Tab & Background Work
+- CLI App, Options & Commands
+- Core Download Modules & Config
+- GUI App & Row Tests
+- Download Queue Tests
+- GUI Modules & Background Tasks
+- Downloader API & Errors
+- Format Selection & Error Tests
+- FFmpeg Checks & System Tools
+- Audio Recorder Tests
+- Queue Items & GUI Formatting
+- CLI Command Tests
+- yt-dlp Session & Progress
+- FFmpeg Recording Encoder
+- GUI Format Options
+- CLI History & Quality Choice
+- GUI Queue Tab
 - Video Download Tests
-- downloader/__init__.py
-- DownloadQueue
-- CLI Tests
-- InputPanel
-- download_audio
-- parametrize
-- conftest.py
-- QueueTab
-- session.py
-- resolutions.py
-- test_error_keeps_site_tag
-- Audio CLI Option Tests
-- Cookies
-- format_sort_for
-- _media_with_resolutions
-- RecordTab
-- info_commands.py
-- Fake Recorder (CLI tests)
-- friendly_error
-- gui/formatting.py
-- Claude Settings
-- DownloadItem
-- fake_recorder
-- Recorder
-- history_commands.py
-- test_saved_file_names_keep_bracketed_ids
+- Recording Devices & Errors
+- CLI Progress & Error Output
+- Audio Download & Cleanup
+- Shared Test Fixtures
+- Download Queue Scheduling
+- GUI Input Panel
+- Login Cookies
+- Media Formats & Resolution List
+- CLI Video & Audio Commands
+- CLI Download Option Tests
+- Cookie Picker & URL Parsing
+- Audio Capture Thread
+- yt-dlp Message Handling
+- Queue Item Runner
+- Media Info Fetching
+- Fake Recorder (CLI Tests)
+- Recorder Start, Stop & Paths
+- GUI Resolution Choices
+- CLI Cookie Option Tests
+- Claude Code Settings
+- CLI Resolution Choice Tests
+- Quality Parsing & Format Sorting
+- Fake Recorder (GUI Tests)
+- Fake FFmpeg Process
+- GUI Table Widget
+- CLI Error Message Tests
+- CLI Recorder Fixture
+- Bracketed Filename Output Test
+- Tk Window Fixture
 - Package Metadata
-- audio
-- record_command.py
-- recorder.py
-- FormatOptions
-- devices.py
-- format_row
-- FFmpegEncoder
-- ItemRunner
-- _capture
-- encoder_command
-- FakeGuiRecorder
-- sites.py
-- test_long_title_is_truncated_by_real_ytdlp
-- test_no_audio_error_is_not_retried_by_queue
-- tk_root
 
 ## God Nodes (most connected - your core abstractions)
 1. `DownloadQueue` - 43 edges
@@ -95,179 +95,183 @@
 - None detected.
 
 ## Hyperedges (group relationships)
-- **add-feature layer checklist enforcing project rules** — _claude_skills_add_feature_skill_layered_feature_workflow, claude_layering_rule, claude_offline_testing_rules, claude_language_rule, claude_stop_hook [INFERRED 0.85]
 - **Download pipeline mechanisms** — claude_download_flow, claude_history_skip_mechanism, claude_pause_cancel_mechanism, claude_resolution_choice, claude_filename_templates, claude_silent_logger_console_output [INFERRED 0.85]
-- **Login cookie support across sites** — claude_sites_and_cookies, readme_facebook_downloads, readme_other_sites, readme_cookies_security_note [INFERRED 0.85]
+- **Login cookie support** — claude_sites_and_cookies, readme_facebook_downloads, readme_other_sites, readme_browser_cookie_limits, readme_cookies_security_note [INFERRED 0.85]
+- **Feature checklist and the rules it applies** — _claude_skills_add_feature_skill_layered_feature_workflow, claude_layering_rule, claude_offline_testing_rules, claude_language_rule, claude_stop_hook [INFERRED 0.85]
 
-## Communities (53 total, 16 thin omitted)
+## Communities (51 total, 13 thin omitted)
 
-### Community 0 - "test_recorder.py"
-Cohesion: 0.12
-Nodes (13): _fake_popen(), popen(), FakeProc, FakeSource, test_missing_soundcard_is_unavailable(), test_output_path_uses_timestamp_and_avoids_collisions(), test_recorder_device_error_is_reported(), test_recorder_ffmpeg_failure_raises() (+5 more)
-
-### Community 1 - "download_commands.py"
-Cohesion: 0.14
-Nodes (7): exit_ffmpeg_missing(), fail(), _make_progress(), _progress_callback(), run_download(), YoutubeVaultError, FFmpegNotFoundError
-
-### Community 2 - "SQLite Download History"
-Cohesion: 0.09
-Nodes (18): HistoryTab, History, HistoryArchive, HistoryRecord, make_archive_id(), test_audio_not_skipped_when_only_video_in_history(), test_facebook_history_key(), hist() (+10 more)
-
-### Community 3 - "Project Docs & Design Rules"
+### Community 0 - "Project Docs & Design Rules"
 Cohesion: 0.06
-Nodes (32): add-feature skill (end-to-end feature checklist), _run_download progress/error rendering pattern, Background GUI launch and user-verified check, Canonical tiny test video jNQXAC9IVRw (Me at the zoo), launch-app skill (real-app smoke check), Download flow (_run, _base_opts, exception mapping), YoutubeVaultError hierarchy and front-end error handling, Filename templates (OUTPUT_TEMPLATE, AUDIO_SOURCE_TEMPLATE) (+24 more)
+Nodes (44): add-feature skill (end-to-end feature checklist), CLI command registration and runtime Typer annotations, Put GUI widgets in the matching panel or tab class, Queue item changes (DownloadItem, ItemRunner._download, lock and notify), run_download progress/error rendering pattern, Background GUI launch and user-verified check, Canonical tiny test video jNQXAC9IVRw (Me at the zoo), Prefer headless checks (queue and gui/formatting.py helpers) (+36 more)
 
-### Community 4 - "Queue Tests & Row Formatting"
+### Community 1 - "Download History & History Tab"
+Cohesion: 0.07
+Nodes (20): HistoryTab, History, HistoryArchive, HistoryRecord, HistoryRecorder, make_archive_id(), test_audio_not_skipped_when_only_video_in_history(), test_facebook_history_key() (+12 more)
+
+### Community 2 - "Record Tab & Background Work"
+Cohesion: 0.06
+Nodes (8): target(), work(), RecordTab, test_callbacks_run_only_in_drain_on_the_calling_thread(), on_error(), on_success(), test_failed_callback_is_reported_and_does_not_block_the_next(), _wait_for_worker()
+
+### Community 3 - "CLI App, Options & Commands"
+Cohesion: 0.07
+Nodes (10): format_duration(), format_size(), level_bar(), info(), _print_info(), sites(), AudioFormat, resolve_cookies() (+2 more)
+
+### Community 5 - "GUI App & Row Tests"
+Cohesion: 0.11
+Nodes (28): App, _item(), _media_1440_720(), _pump(), test_app_adds_facebook_url_with_cookies(), test_app_bitrate_disabled_for_wav(), test_app_cookie_modes(), test_app_device_list_error_shown() (+20 more)
+
+### Community 6 - "Download Queue Tests"
 Cohesion: 0.15
 Nodes (27): fake(), FakeDownload, make_queue(), factory(), test_audio_options_passed_to_downloader(), test_audio_passes_format_and_options(), test_cancel_queued_item(), test_cancel_running_removes_part_files() (+19 more)
 
-### Community 5 - "ffmpeg.py"
+### Community 7 - "GUI Modules & Background Tasks"
+Cohesion: 0.11
+Nodes (6): gui(), _enable_dpi_awareness(), main(), BackgroundTasks, open_path(), warn_ffmpeg()
+
+### Community 8 - "Downloader API & Errors"
+Cohesion: 0.12
+Nodes (6): DownloadCancelledError, DownloadFailedError, NoAudioStreamError, YoutubeVaultError, MediaInfo, list_supported_sites()
+
+### Community 9 - "Format Selection & Error Tests"
+Cohesion: 0.11
+Nodes (17): friendly_error(), _select(), test_download_audio_bitrate(), test_download_audio_embed_without_cover_for_other_formats(), test_download_audio_embeds_metadata_and_cover(), test_download_audio_uses_extract_audio_postprocessor(), test_download_video_accepts_any_height(), test_download_video_rejects_invalid_quality() (+9 more)
+
+### Community 10 - "FFmpeg Checks & System Tools"
 Cohesion: 0.13
-Nodes (7): main(), main(), ffmpeg_install_instructions(), is_ffmpeg_available(), require_ffmpeg(), open_folder(), test_ffmpeg_install_instructions_per_os()
+Nodes (8): main(), main(), ffmpeg_install_instructions(), FFmpegNotFoundError, is_ffmpeg_available(), require_ffmpeg(), open_folder(), test_ffmpeg_install_instructions_per_os()
 
-### Community 6 - "app.py"
-Cohesion: 0.11
-Nodes (6): gui(), _enable_dpi_awareness(), main(), make_tree(), open_path(), warn_ffmpeg()
+### Community 11 - "Audio Recorder Tests"
+Cohesion: 0.14
+Nodes (13): _codec_args(), _fake_popen(), FakeSource, test_encoder_command_codec_and_bitrate(), test_encoder_command_rejects_invalid(), test_missing_soundcard_is_unavailable(), test_recorder_device_error_is_reported(), test_recorder_ffmpeg_failure_raises() (+5 more)
 
-### Community 7 - "Video Download Tests"
-Cohesion: 0.11
-Nodes (17): download_video(), test_already_downloaded_is_skipped(), test_cancel_during_download_raises(), test_cancel_event_already_set(), test_cancel_hook_installed_without_callback(), test_download_error_is_wrapped(), test_download_video_creates_output_dir(), test_download_video_playlist_returns_all_files() (+9 more)
+### Community 12 - "Queue Items & GUI Formatting"
+Cohesion: 0.15
+Nodes (7): DownloadItem, ItemStatus, format_elapsed(), _format_eta(), format_row(), _format_size(), item_percent()
 
-### Community 9 - "DownloadQueue"
-Cohesion: 0.16
-Nodes (17): DownloadQueue, App, _pump(), test_app_adds_facebook_url_with_cookies(), test_app_bitrate_disabled_for_wav(), test_app_cookie_modes(), test_app_default_device_is_none(), test_app_device_list_error_shown() (+9 more)
-
-### Community 10 - "CLI Tests"
+### Community 13 - "CLI Command Tests"
 Cohesion: 0.09
 Nodes (5): _seed_history(), test_history_clear_requires_confirmation(), test_history_list_and_search(), test_history_open_calls_open_folder(), test_history_remove()
 
-### Community 11 - "InputPanel"
-Cohesion: 0.06
-Nodes (13): BackgroundTasks, target(), CookiePicker, parse_urls(), InputPanel, work(), test_callbacks_run_only_in_drain_on_the_calling_thread(), on_error() (+5 more)
+### Community 14 - "yt-dlp Session & Progress"
+Cohesion: 0.12
+Nodes (12): callback(), make_hook(), hook(), ProgressEvent, _to_progress_event(), base_opts(), _iter_filepaths(), run() (+4 more)
 
-### Community 12 - "download_audio"
-Cohesion: 0.11
-Nodes (10): download_audio(), StripAudioSourceMarker, _audio_source(), test_audio_passes_cookies_from_browser(), test_audio_without_sound_raises_no_audio_and_cleans_up(), test_download_audio_no_embed(), test_download_audio_rejects_invalid_bitrate(), test_download_audio_rejects_invalid_format() (+2 more)
+### Community 15 - "FFmpeg Recording Encoder"
+Cohesion: 0.13
+Nodes (7): encoder_command(), FFmpegEncoder, validate_options(), RecordingFailedError, test_encoder_command_reads_raw_pcm_from_stdin(), test_encoder_finish_timeout_kills_ffmpeg(), test_failed_exit_without_stderr_is_still_an_error()
 
-### Community 13 - "parametrize"
-Cohesion: 0.22
-Nodes (8): test_download_audio_bitrate(), test_download_audio_embed_without_cover_for_other_formats(), test_download_audio_embeds_metadata_and_cover(), test_download_audio_uses_extract_audio_postprocessor(), test_download_video_accepts_any_height(), test_download_video_rejects_invalid_quality(), test_download_video_uses_quality_preset(), test_strip_audio_source_marker_renames()
+### Community 16 - "GUI Format Options"
+Cohesion: 0.14
+Nodes (3): FormatOptions, bitrate_choices(), default_bitrate_label()
 
-### Community 14 - "conftest.py"
+### Community 17 - "CLI History & Quality Choice"
+Cohesion: 0.18
+Nodes (7): _choose_quality(), history_clear(), history_list(), history_open(), history_remove(), open_history(), _require_history()
+
+### Community 19 - "Video Download Tests"
+Cohesion: 0.10
+Nodes (16): download_video(), test_already_downloaded_is_skipped(), test_cancel_during_download_raises(), test_cancel_event_already_set(), test_cancel_hook_installed_without_callback(), test_download_error_is_wrapped(), test_download_video_creates_output_dir(), test_download_video_playlist_returns_all_files() (+8 more)
+
+### Community 20 - "Recording Devices & Errors"
+Cohesion: 0.18
+Nodes (6): init_thread_com(), list_output_devices(), load_soundcard(), soundcard_source(), RecorderUnavailableError, broken()
+
+### Community 21 - "CLI Progress & Error Output"
+Cohesion: 0.18
+Nodes (5): exit_ffmpeg_missing(), fail(), _make_progress(), _progress_callback(), run_download()
+
+### Community 22 - "Audio Download & Cleanup"
+Cohesion: 0.12
+Nodes (9): download_audio(), StripAudioSourceMarker, _audio_source(), test_audio_without_sound_raises_no_audio_and_cleans_up(), test_download_audio_no_embed(), test_download_audio_rejects_invalid_bitrate(), test_download_audio_rejects_invalid_format(), test_download_audio_without_ffmpeg_raises() (+1 more)
+
+### Community 23 - "Shared Test Fixtures"
 Cohesion: 0.18
 Nodes (6): fake_ydl(), FakeYoutubeDL, ffmpeg_missing(), ffmpeg_present(), history(), _isolated_history_db()
 
-### Community 16 - "session.py"
-Cohesion: 0.05
-Nodes (21): callback(), _remove_audio_sources(), DownloadCancelledError, DownloadFailedError, NoAudioStreamError, error_message(), SilentLogger, _site_from_message() (+13 more)
+### Community 24 - "Download Queue Scheduling"
+Cohesion: 0.19
+Nodes (3): _clamp_workers(), DownloadQueue, test_no_audio_error_is_not_retried_by_queue()
 
-### Community 17 - "resolutions.py"
+### Community 26 - "Login Cookies"
 Cohesion: 0.16
-Nodes (14): FormatInfo, MediaInfo, _parse_format(), _parse_info(), _audio_size_estimate(), list_resolutions(), _nominal_height(), _media() (+6 more)
+Nodes (11): Cookies, _cookie_file(), test_audio_passes_cookies_from_browser(), test_cookie_load_error_in_get_info(), test_cookie_load_error_is_wrapped_with_cause(), test_cookies_resolve_explicit(), test_cookies_resolve_none_without_default(), test_cookies_resolve_rejects_invalid() (+3 more)
 
-### Community 18 - "test_error_keeps_site_tag"
-Cohesion: 0.50
-Nodes (4): test_error_keeps_site_tag(), boom(), test_info_error_exits_cleanly(), boom()
+### Community 27 - "Media Formats & Resolution List"
+Cohesion: 0.21
+Nodes (11): FormatInfo, _parse_format(), _parse_info(), _audio_size_estimate(), list_resolutions(), _nominal_height(), _media(), test_list_resolutions_empty_for_playlist_and_audio_only() (+3 more)
 
-### Community 19 - "Audio CLI Option Tests"
+### Community 28 - "CLI Video & Audio Commands"
+Cohesion: 0.18
+Nodes (3): audio(), video(), cb()
+
+### Community 29 - "CLI Download Option Tests"
 Cohesion: 0.13
 Nodes (10): test_audio_defaults_best_bitrate_and_embed(), test_audio_passes_bitrate_and_no_embed(), test_audio_passes_format(), test_force_flag_is_passed(), test_video_accepts_any_height(), fake_download(), test_video_passes_options_and_reports_files(), fake_download() (+2 more)
 
-### Community 20 - "Cookies"
-Cohesion: 0.10
-Nodes (17): Cookies, get_info(), _cookie_file(), test_cookie_load_error_in_get_info(), test_cookie_load_error_is_wrapped_with_cause(), test_cookies_resolve_explicit(), test_cookies_resolve_none_without_default(), test_cookies_resolve_rejects_invalid() (+9 more)
+### Community 30 - "Cookie Picker & URL Parsing"
+Cohesion: 0.16
+Nodes (4): CookiePicker, parse_urls(), test_parse_urls(), test_parse_urls_empty()
 
-### Community 21 - "format_sort_for"
+### Community 32 - "yt-dlp Message Handling"
+Cohesion: 0.18
+Nodes (4): error_message(), SilentLogger, _site_from_message(), site_name()
+
+### Community 34 - "Media Info Fetching"
 Cohesion: 0.20
-Nodes (7): format_sort_for(), normalize_quality(), _select(), test_format_sort_returns_copy(), test_normalize_quality(), test_real_ytdlp_picks_requested_resolution(), test_real_ytdlp_prefers_mp4_at_same_resolution()
+Nodes (7): get_info(), test_get_info_empty_result(), test_get_info_error_is_wrapped(), test_get_info_playlist(), test_get_info_single_video(), test_no_cookies_by_default(), test_silent_logger_in_all_opts()
 
-### Community 22 - "_media_with_resolutions"
-Cohesion: 0.29
-Nodes (5): _media_with_resolutions(), test_info_lists_resolutions(), test_video_choose_default_is_highest(), test_video_choose_prompts_and_uses_selection(), test_video_choose_without_formats_uses_best()
-
-### Community 23 - "RecordTab"
-Cohesion: 0.11
-Nodes (3): format_elapsed(), RecordTab, test_format_elapsed()
-
-### Community 24 - "info_commands.py"
-Cohesion: 0.11
-Nodes (5): _choose_quality(), format_size(), info(), _print_info(), sites()
-
-### Community 25 - "Fake Recorder (CLI tests)"
+### Community 35 - "Fake Recorder (CLI Tests)"
 Cohesion: 0.22
 Nodes (5): FakeRecorder, test_record_unavailable_exits_1(), broken(), test_record_without_ffmpeg_shows_instructions(), broken()
 
-### Community 26 - "friendly_error"
-Cohesion: 0.33
-Nodes (5): friendly_error(), test_friendly_error_chrome_cookie_decrypt(), test_friendly_error_facebook_login(), test_friendly_error_leaves_other_messages(), test_friendly_error_login_hint_names_site()
+### Community 37 - "GUI Resolution Choices"
+Cohesion: 0.28
+Nodes (5): ResolutionOption, quality_choices(), shorten(), test_resolution_label(), test_quality_choices_real_list_with_size()
 
-### Community 27 - "gui/formatting.py"
-Cohesion: 0.13
-Nodes (11): ResolutionOption, bitrate_choices(), default_bitrate_label(), _format_size(), item_percent(), quality_choices(), shorten(), test_resolution_label() (+3 more)
-
-### Community 28 - "Claude Settings"
-Cohesion: 0.29
-Nodes (6): hooks, PreToolUse, Stop, permissions, allow, $schema
-
-### Community 29 - "DownloadItem"
-Cohesion: 0.14
-Nodes (3): cleanup_partials(), DownloadItem, _clamp_workers()
-
-### Community 32 - "history_commands.py"
-Cohesion: 0.20
-Nodes (7): history_clear(), history_list(), history_open(), history_remove(), open_history(), _require_history(), _validate_quality()
-
-### Community 35 - "audio"
-Cohesion: 0.16
-Nodes (4): audio(), video(), resolve_cookies(), cb()
-
-### Community 36 - "record_command.py"
-Cohesion: 0.15
-Nodes (4): format_duration(), level_bar(), AudioFormat, record()
-
-### Community 37 - "recorder.py"
-Cohesion: 0.21
-Nodes (3): validate_options(), RecordingFailedError, output_path()
-
-### Community 39 - "devices.py"
-Cohesion: 0.23
-Nodes (6): init_thread_com(), list_output_devices(), load_soundcard(), soundcard_source(), RecorderUnavailableError, broken()
-
-### Community 40 - "format_row"
-Cohesion: 0.24
-Nodes (10): _format_eta(), format_row(), _item(), test_format_row_audio_shows_bitrate(), test_format_row_completed(), test_format_row_downloading(), test_format_row_failed_shows_first_error_line(), test_format_row_queued_uses_url_and_audio_label() (+2 more)
-
-### Community 41 - "FFmpegEncoder"
-Cohesion: 0.25
-Nodes (3): FFmpegEncoder, test_encoder_finish_timeout_kills_ffmpeg(), test_failed_exit_without_stderr_is_still_an_error()
-
-### Community 43 - "_capture"
+### Community 38 - "CLI Cookie Option Tests"
 Cohesion: 0.22
 Nodes (8): _capture(), test_audio_cookies_from_browser(), test_both_cookie_sources_rejected(), test_default_cookie_file_is_used_and_announced(), test_info_passes_cookies(), test_missing_cookie_file_is_rejected(), test_no_cookies_by_default(), test_video_facebook_with_cookie_file()
 
-### Community 44 - "encoder_command"
+### Community 39 - "Claude Code Settings"
 Cohesion: 0.29
-Nodes (5): encoder_command(), _codec_args(), test_encoder_command_codec_and_bitrate(), test_encoder_command_reads_raw_pcm_from_stdin(), test_encoder_command_rejects_invalid()
+Nodes (6): hooks, PreToolUse, Stop, permissions, allow, $schema
+
+### Community 40 - "CLI Resolution Choice Tests"
+Cohesion: 0.29
+Nodes (5): _media_with_resolutions(), test_info_lists_resolutions(), test_video_choose_default_is_highest(), test_video_choose_prompts_and_uses_selection(), test_video_choose_without_formats_uses_best()
+
+### Community 41 - "Quality Parsing & Format Sorting"
+Cohesion: 0.33
+Nodes (4): format_sort_for(), normalize_quality(), test_format_sort_returns_copy(), test_normalize_quality()
+
+### Community 42 - "Fake Recorder (GUI Tests)"
+Cohesion: 0.33
+Nodes (3): FakeGuiRecorder, test_app_default_device_is_none(), factory()
+
+### Community 45 - "CLI Error Message Tests"
+Cohesion: 0.50
+Nodes (4): test_error_keeps_site_tag(), boom(), test_info_error_exits_cleanly(), boom()
 
 ## Knowledge Gaps
-- **11 isolated node(s):** `youtube-vault`, `_run_download progress/error rendering pattern`, `Canonical tiny test video jNQXAC9IVRw (Me at the zoo)`, `History skip-already-downloaded via download_archive`, `IntelliJ IDEA MCP server and run configs` (+6 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 320 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **6 isolated node(s):** `youtube-vault`, `History skip-already-downloaded via download_archive`, `Resolution choice via yt-dlp format_sort res:N`, `SilentLogger and Rich markup escaping`, `Chrome/Edge cookie encryption vs Firefox cookie reading` (+1 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 311 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `History` connect `SQLite Download History` to `history_commands.py`, `app.py`, `Video Download Tests`, `downloader/__init__.py`, `DownloadQueue`, `ItemRunner`, `CLI Tests`, `download_audio`, `conftest.py`, `session.py`, `DownloadItem`?**
-  _High betweenness centrality (0.087) - this node is a cross-community bridge._
+- **Why does `History` connect `Download History & History Tab` to `Queue Item Runner`, `Core Download Modules & Config`, `GUI App & Row Tests`, `GUI Modules & Background Tasks`, `Downloader API & Errors`, `CLI Command Tests`, `yt-dlp Session & Progress`, `CLI History & Quality Choice`, `Video Download Tests`, `Audio Download & Cleanup`, `Shared Test Fixtures`, `Download Queue Scheduling`?**
+  _High betweenness centrality (0.084) - this node is a cross-community bridge._
 - **Are the 19 inferred relationships involving `DownloadQueue` (e.g. with `DownloadItem` and `ItemStatus`) actually correct?**
   _`DownloadQueue` has 19 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `youtube-vault`, `_run_download progress/error rendering pattern`, `Canonical tiny test video jNQXAC9IVRw (Me at the zoo)` to the rest of the system?**
-  _11 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `test_recorder.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.12169312169312169 - nodes in this community are weakly interconnected._
-- **Why does `DownloadQueue` connect `DownloadQueue` to `SQLite Download History`, `Queue Tests & Row Formatting`, `app.py`, `downloader/__init__.py`, `ItemRunner`, `InputPanel`, `QueueTab`, `.shutdown`, `test_no_audio_error_is_not_retried_by_queue`, `DownloadItem`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+- **What connects `youtube-vault`, `History skip-already-downloaded via download_archive`, `Resolution choice via yt-dlp format_sort res:N` to the rest of the system?**
+  _6 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Project Docs & Design Rules` be split into smaller, more focused modules?**
+  _Cohesion score 0.056107539450613676 - nodes in this community are weakly interconnected._
+- **Why does `DownloadQueue` connect `Download Queue Scheduling` to `Queue Item Runner`, `Download History & History Tab`, `Core Download Modules & Config`, `GUI App & Row Tests`, `Download Queue Tests`, `GUI Modules & Background Tasks`, `Fake Recorder (GUI Tests)`, `Queue Items & GUI Formatting`, `GUI Queue Tab`, `GUI Input Panel`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Are the 12 inferred relationships involving `History` (e.g. with `_require_history()` and `DownloadQueue`) actually correct?**
   _`History` has 12 INFERRED edges - model-reasoned connections that need verification._
-- **Should `download_commands.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.14 - nodes in this community are weakly interconnected._
+- **Should `Download History & History Tab` be split into smaller, more focused modules?**
+  _Cohesion score 0.07467532467532467 - nodes in this community are weakly interconnected._
