@@ -1,0 +1,2 @@
+# cmd.exe needs CRLF line endings, whatever the local Git settings are.
+*.cmd text eol=crlf

@@ -135,9 +135,24 @@ The app is not limited to YouTube/Facebook: every link is handed to yt-dlp, whic
 
 ## Desktop GUI
 
+**Windows:** double-click `youtube-vault.cmd` in the project folder. A console window may flash
+briefly before the app opens.
+
+- **First time:** if the app isn't set up yet, the launcher runs `uv sync` first. This needs
+  [uv](https://docs.astral.sh/uv/) and usually an internet connection. If uv is missing, the launcher
+  shows how to install it.
+- **Desktop shortcut:** right-click `youtube-vault.cmd`, choose *Show more options* (Windows 11
+  only), then *Send to* and *Desktop (create shortcut)*.
+- **After an update that changes the dependencies:** run `uv sync`. The launcher only does this when
+  the app isn't set up yet.
+- **After moving the project folder:** close the app, delete the `.venv` folder and open
+  `youtube-vault.cmd` again. Then recreate the shortcut if you use one.
+
+**From a terminal:**
+
 ```bash
 uv run youtube-vault gui
-# or use the launcher without a console window (after `uv sync`):
+# or, without a console window (after `uv sync`):
 .venv\Scripts\youtube-vault-gui.exe        # Windows
 .venv/bin/youtube-vault-gui                # macOS/Linux
 ```
@@ -267,6 +282,7 @@ src/youtube_vault/
     ├── background.py  # runs slow work without freezing the window
     └── widgets.py, labels.py, formatting.py                 # shared helpers and text
 tests/                 # unit tests; yt-dlp is mocked (nothing is really downloaded)
+youtube-vault.cmd      # Windows: double-click to open the GUI
 ```
 
 ## Running the tests
